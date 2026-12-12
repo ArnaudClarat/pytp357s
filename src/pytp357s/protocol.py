@@ -302,6 +302,7 @@ async def ble_fetch_history(
     direct: bool = False,
     on_devices_found=None,
     ble_scanner: BleakScanner | None = None,
+    connect_timeout: float = 20,
 ) -> dict[str, tuple[list[tuple[float, int]], datetime.datetime] | BaseException]:
     """
     Scan for and fetch history from multiple TP357S devices in parallel.
@@ -338,6 +339,7 @@ async def ble_fetch_history(
             not called in ``direct`` mode.
         ble_scanner: optional existing scanner whose discovered-device cache
             is used instead of starting another discovery session.
+        connect_timeout: BLE connection timeout in seconds.
 
     Returns:
         Dict mapping uppercase address to (readings, fetch_time) or an Exception.
@@ -399,7 +401,7 @@ async def ble_fetch_history(
 
         try:
             async with semaphore:
-                async with BleakClient(dev, timeout=20) as client:
+                async with BleakClient(dev, timeout=connect_timeout) as client:
                     if verbose:
                         print(f"{prefix}Connected. Sending datetime sync...")
                     await client.write_gatt_char(UUID_WRITE, make_datetime_cmd(), response=False)

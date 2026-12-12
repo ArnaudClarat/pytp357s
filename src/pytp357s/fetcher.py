@@ -316,6 +316,7 @@ async def process_devices(
     update_uuid_cache: bool = False,
     direct_from_cache: bool = False,
     ble_scanner: BleakScanner | None = None,
+    connect_timeout: float = 20,
 ) -> dict[str, FetchResult]:
     """
     Fetch data from all requested devices, returning a FetchResult per device key.
@@ -326,6 +327,9 @@ async def process_devices(
     For history: a single BLE scan locates all devices, then connections are
     established in parallel (semaphore inside ``ble_fetch_history``), and
     results are post-processed per device.
+
+    For history fetches, ``connect_timeout`` controls the BLE connection
+    timeout independently from the historical response timeout.
 
     UUID cache (see ``pytp357s.uuid_cache``): when ``uuid_cache_file`` is set,
     the MAC→UUID mapping in it is used to match devices during the scan
@@ -431,6 +435,7 @@ async def process_devices(
         direct=direct_from_cache,
         on_devices_found=on_devices_found,
         ble_scanner=ble_scanner,
+        connect_timeout=connect_timeout,
     )
 
     # Post-process each result: assign timestamps, verify overlap, write.

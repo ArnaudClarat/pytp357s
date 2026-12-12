@@ -32,8 +32,9 @@ class FakeScanner:
 
 
 class FakeClient:
-    def __init__(self, device, **_kwargs):
+    def __init__(self, device, **kwargs):
         self.device = device
+        self.kwargs = kwargs
 
     async def __aenter__(self):
         return self
@@ -51,7 +52,7 @@ class FakeClient:
         return None
 
 
-def _run_fetch(monkeypatch, ble_scanner=None, direct=False, address=ADDRESS):
+def _run_fetch(monkeypatch, ble_scanner=None, direct=False, address=ADDRESS, connect_timeout=20):
     clients = []
 
     def client_factory(device, **kwargs):
@@ -77,6 +78,7 @@ def _run_fetch(monkeypatch, ble_scanner=None, direct=False, address=ADDRESS):
             scan_timeout=0.1,
             direct=direct,
             ble_scanner=ble_scanner,
+            connect_timeout=connect_timeout,
         )
     )
     return results, clients
@@ -317,7 +319,21 @@ def test_process_devices_forwards_scanner_to_history(monkeypatch):
             force=False,
             max_fetch_count=1,
             ble_scanner=scanner,
+            connect_timeout=60
         )
     )
 
     assert captured["ble_scanner"] is scanner
+
+def test_history_fetch_forwards_connect_timeout_to_bleak_client(monkeypatch):
+    device = FakeDevice()
+    scanner = FakeScanner(devices=[device])
+
+    results, clients = _run_fetch(
+        monkeypatch,
+        ble_scanner=scanner,
+        connect_timeout=60,
+    )
+
+    assert ADDRESS in results
+    assert clients[0].kwargs["timeout"] == 60
