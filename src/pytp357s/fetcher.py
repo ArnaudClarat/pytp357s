@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import sys
+import traceback
 from dataclasses import dataclass, field
 from typing import Any, Optional
 from datetime import timezone
@@ -439,7 +440,26 @@ async def process_devices(
         raw = raw_results.get(address)
 
         if isinstance(raw, BaseException):
-            fetch_results[key] = FetchResult(key=key, status="error", message=str(raw))
+            error_type = type(raw).__name__
+            error_repr = repr(raw)
+            error_message = str(raw)
+
+            fetch_results[key] = FetchResult(
+                key=key,
+                status="error",
+                message=error_message or f"{error_type}: {error_repr}",
+                extra={
+                    "exception_type": error_type,
+                    "exception_repr": error_repr,
+                    "exception_traceback": "".join(
+                        traceback.format_exception(
+                            type(raw),
+                            raw,
+                            raw.__traceback__,
+                        )
+                    ),
+                },
+            )
             continue
         if raw is None:
             fetch_results[key] = FetchResult(key=key, status="error", message="No result received.")

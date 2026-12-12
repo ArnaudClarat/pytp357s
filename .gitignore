@@ -8,3 +8,4 @@ dist/
 devices.yaml
 *~
 .DS_Store
+.venv/
